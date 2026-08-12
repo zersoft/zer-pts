@@ -1,0 +1,26 @@
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# pytest & cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# App output files & temporary images
+captured_plates/*
+!captured_plates/.gitkeep
+scratch/
+
+# Models & Large Weights
+yolov8n.pt
+
+# System & OS Files
+.DS_Store
+*.log
+.env

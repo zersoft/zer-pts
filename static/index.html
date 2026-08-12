@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zer PTS - Plaka Tanıma & Kantar Entegrasyon Paneli</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0f1d;
+            --card-bg: #121929;
+            --card-border: #1e293b;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-yellow: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(90deg, #0f172a 0%, #1e1b4b 100%);
+            border-bottom: 1px solid var(--card-border);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+
+        .logo-title h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-title p {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background-color: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: var(--accent-green);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-green);
+            box-shadow: 0 0 8px var(--accent-green);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        main {
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 24px;
+            flex: 1;
+        }
+
+        @media (max-width: 1024px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        .panel-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .card-header h2 {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .camera-container {
+            position: relative;
+            background-color: #000;
+            width: 100%;
+            height: 380px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #cameraCanvas, #cameraImage {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .cam-overlay {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #00ffcc;
+            border: 1px solid rgba(0, 255, 204, 0.2);
+        }
+
+        .plate-banner {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid var(--accent-cyan);
+            border-radius: 10px;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .plate-banner.active {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .plate-badge-visual {
+            background-color: #ffffff;
+            color: #000;
+            font-family: 'Inter', sans-serif;
+            font-weight: 800;
+            font-size: 20px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 2px solid #000;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            letter-spacing: 1px;
+        }
+
+        .tr-flag {
+            background-color: #003399;
+            color: white;
+            font-size: 10px;
+            padding: 2px 4px;
+            border-radius: 2px;
+        }
+
+        .controls-bar {
+            padding: 16px;
+            display: flex;
+            gap: 12px;
+            border-top: 1px solid var(--card-border);
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-secondary {
+            background: #1e293b;
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+        }
+
+        .btn-secondary:hover {
+            background: #334155;
+            box-shadow: none;
+        }
+
+        .events-list {
+            padding: 16px;
+            overflow-y: auto;
+            max-height: 480px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .event-item {
+            background-color: #172033;
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: border-color 0.2s;
+        }
+
+        .event-item:hover {
+            border-color: var(--accent-cyan);
+        }
+
+        .event-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .event-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .event-meta {
+            font-size: 12px;
+            color: var(--accent-green);
+            margin-top: 4px;
+        }
+
+        .log-box {
+            background-color: #050811;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: #38bdf8;
+            padding: 14px;
+            height: 180px;
+            overflow-y: auto;
+            border-top: 1px solid var(--card-border);
+        }
+
+        .log-entry {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <div class="logo-icon">ZER</div>
+            <div class="logo-title">
+                <h1>Plaka Tanıma & Kantar Entegrasyon Servisi</h1>
+                <p>Otomotik Kantar Araç Giriş / Çıkış Plaka Algılama</p>
+            </div>
+        </div>
+        <div class="status-badge" id="statusBadge">
+            <div class="pulse-dot"></div>
+            <span>CANLI AKIŞ AKTİF</span>
+        </div>
+    </header>
+
+    <main>
+        <!-- Sol Kolon: Canlı Kamera ve Simülatör -->
+        <div class="panel-card">
+            <div class="card-header">
+                <h2>📹 Kantar Kamerası Canlı Akış (RTSP / Demo)</h2>
+                <span style="font-size: 12px; color: var(--text-muted);" id="camSource">Kaynak: Demo Simülatör</span>
+            </div>
+            <div class="camera-container">
+                <div class="cam-overlay">KANTAR_CAM_1 • 15 FPS</div>
+                <!-- Canlı Akış Karesi -->
+                <img id="cameraImage" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='480' fill='%23111'></svg>" alt="Canlı Kamera">
+                
+                <!-- Yakalanan Son Plaka Pop-up -->
+                <div class="plate-banner" id="plateBanner">
+                    <div class="plate-badge-visual">
+                        <span class="tr-flag">TR</span>
+                        <span id="bannerPlateText">34 ABC 789</span>
+                    </div>
+                    <div>
+                        <div style="font-size: 13px; font-weight: 600; color: var(--accent-green)">✅ Kantar'a Bildirildi</div>
+                        <div style="font-size: 11px; color: var(--text-muted);" id="bannerTime">12:34:56</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls-bar">
+                <button class="btn" onclick="triggerTestPlate()">⚡ Test Plakası Gönder (Simülasyon)</button>
+                <label class="btn btn-secondary">
+                    📁 Görsel Yükle & Plaka Oku
+                    <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="uploadImage(event)">
+                </label>
+            </div>
+
+            <div class="card-header" style="border-top: 1px solid var(--card-border);">
+                <h2>🔄 Kantar Entegrasyon & Webhook Log Canlı Yayını</h2>
+            </div>
+            <div class="log-box" id="logBox">
+                <div class="log-entry">[SİSTEM] Zer PTS Kantar Entegrasyon Servisi Başlatıldı.</div>
+                <div class="log-entry">[SİSTEM] WebSocket sunucusu ws://localhost:8000/ws/live aktif.</div>
+            </div>
+        </div>
+
+        <!-- Sağ Kolon: Geçmiş Plaka Okuma Kayıtları -->
+        <div class="panel-card">
+            <div class="card-header">
+                <h2>🚘 Okunan Plaka Geçmişi (Kantar Event Feed)</h2>
+                <span class="status-badge" style="background: rgba(6, 182, 212, 0.1); border-color: rgba(6, 182, 212, 0.3); color: var(--accent-cyan);" id="totalCount">Toplam: 0</span>
+            </div>
+            <div class="events-list" id="eventsList">
+                <div style="text-align: center; color: var(--text-muted); padding: 40px 0;">Henüz plaka okuma gerçekleşmedi.</div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const eventsList = document.getElementById('eventsList');
+        const logBox = document.getElementById('logBox');
+        const plateBanner = document.getElementById('plateBanner');
+        const bannerPlateText = document.getElementById('bannerPlateText');
+        const bannerTime = document.getElementById('bannerTime');
+        const totalCount = document.getElementById('totalCount');
+        const cameraImage = document.getElementById('cameraImage');
+
+        let totalPlates = 0;
+
+        function addLog(msg) {
+            const timeStr = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.className = 'log-entry';
+            div.innerText = `[${timeStr}] ${msg}`;
+            logBox.appendChild(div);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        // WebSocket Bağlantısı
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${wsProtocol}//${window.location.host}/ws/live`;
+        const socket = new WebSocket(wsUrl);
+
+        socket.onopen = () => {
+            addLog('WebSocket bağlandı: ' + wsUrl);
+        };
+
+        socket.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                if (data.event_type === 'PLATE_READ_EVENT') {
+                    handleNewPlate(data);
+                }
+            } catch(e) {
+                console.log('WS Data parsing error', e);
+            }
+        };
+
+        socket.onclose = () => {
+            addLog('WebSocket bağlantısı kapandı.');
+        };
+
+        function handleNewPlate(data) {
+            totalPlates++;
+            totalCount.innerText = `Toplam: ${totalPlates}`;
+
+            // Banner Göster
+            bannerPlateText.innerText = data.plate_number;
+            bannerTime.innerText = new Date(data.timestamp).toLocaleTimeString();
+            plateBanner.classList.add('active');
+            setTimeout(() => {
+                plateBanner.classList.remove('active');
+            }, 4500);
+
+            // Log Ekle
+            addLog(`KANTAR EVENT: Plaka [${data.plate_number}] okundu. Güven: %${Math.round(data.confidence * 100)}`);
+
+            // Liste başındaki boş uyarısını kaldır
+            if (eventsList.children.length === 1 && eventsList.children[0].innerText.includes('Henüz plaka okuma')) {
+                eventsList.innerHTML = '';
+            }
+
+            // Liste Kartı Ekle
+            const item = document.createElement('div');
+            item.className = 'event-item';
+            item.innerHTML = `
+                <div class="event-left">
+                    <div class="plate-badge-visual" style="font-size: 16px;">
+                        <span class="tr-flag">TR</span>
+                        ${data.plate_number}
+                    </div>
+                    <div>
+                        <div class="event-time">${new Date(data.timestamp).toLocaleTimeString()}</div>
+                        <div class="event-meta">Güven: %${Math.round(data.confidence * 100)}</div>
+                    </div>
+                </div>
+                <div>
+                    <span style="font-size: 11px; padding: 4px 8px; border-radius: 4px; background: rgba(16,185,129,0.2); color: #10b981;">Kantara Gönderildi</span>
+                </div>
+            `;
+
+            eventsList.insertBefore(item, eventsList.firstChild);
+        }
+
+        async function triggerTestPlate() {
+            const plates = ["34 KNT 2026", "06 ZER 555", "35 EMR 123", "81 TAZ 999"];
+            const randomPlate = plates[Math.floor(Math.random() * plates.length)];
+            addLog(`Test plaka tetikleniyor: ${randomPlate}...`);
+            try {
+                const res = await fetch(`/api/test-trigger?plate_number=${encodeURIComponent(randomPlate)}`, { method: 'POST' });
+                const resData = await res.json();
+                console.log(resData);
+            } catch(e) {
+                addLog('HATA: Test tetikleme başarısız.');
+            }
+        }
+
+        async function uploadImage(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Yüklenen resmi ekranda göster
+            const localUrl = URL.createObjectURL(file);
+            cameraImage.src = localUrl;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            addLog(`Görsel analizi başlatıldı: ${file.name}...`);
+
+            try {
+                const res = await fetch('/api/read-plate', {
+                    method: 'POST',
+                    body: formData
+                });
+                const results = await res.json();
+                if (!results || results.length === 0) {
+                    addLog('⚠️ UYARI: Yüklenen resimde geçerli bir plaka bulunamadı.');
+                } else {
+                    results.forEach(d => {
+                        addLog(`✅ GÖRSEL ANALİZİ: Plaka başarıyla okundu -> [${d.plate_number}]`);
+                    });
+                }
+            } catch(err) {
+                addLog('❌ HATA: Manuel plaka analizi başarısız.');
+            }
+        }
+
+        // Periyodik olarak canlı kare güncelleme veya durum çekme
+        setInterval(async () => {
+            try {
+                const res = await fetch('/api/status');
+                const status = await res.json();
+                document.getElementById('camSource').innerText = `Kaynak: ${status.stream_source}`;
+            } catch(e) {}
+        }, 5000);
+    </script>
+</body>
+</html>
